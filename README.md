@@ -136,11 +136,20 @@ Each adapter runs on mock data. The 500-node story shows a frame counter.
 2. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`.
 3. The publish workflow runs the checks and publishes to npm with provenance.
 
-**The first time only:**
+**The first time only** (npm's trusted publishing can only be set up on a package that
+already exists, so the first version is published with a token):
 
-1. Publish by hand from your machine (`npm login`, then `npm publish --access public`), because trusted publishing can only be set up on a package that already exists.
-2. On npmjs.com, go to the package's Settings › Trusted publishing.
-3. Add GitHub Actions with repository `c-demone/canvas`, workflow `publish.yml` and environment `npm`.
+1. On npmjs.com: *Access Tokens* → *Generate New Token* → *Granular Access Token*, with
+   *Read and write* on packages and the `@c-demone` scope, and *Bypass two-factor
+   authentication* ticked (a workflow can't type a 2FA code). A short expiry, like 7 days,
+   is enough.
+2. In this repository: *Settings* → *Secrets and variables* → *Actions* → *New repository
+   secret*, name `NPM_TOKEN`, value the token.
+3. Tag and push `v0.1.0`; the publish workflow publishes with the token.
+4. On npmjs.com, the package's *Settings* → *Trusted publishing*: add GitHub Actions with
+   repository `c-demone/canvas`, workflow `publish.yml`, environment `npm`.
+5. Delete the `NPM_TOKEN` secret and the token. From then on tags publish through trusted
+   publishing, with no token anywhere.
 
 ## Licence
 

@@ -1,8 +1,10 @@
 name: publish
 
 # Push a tag like v0.1.0 to publish that version to npm with provenance.
-# Uses npm trusted publishing (OIDC): no token is stored in GitHub. The
-# package must exist on npm first; see "Publishing" in README.md.
+# Uses npm trusted publishing (OIDC) once it's set up on npmjs.com. Until then
+# (the very first publish, before the package exists on npm), it uses an npm
+# token from the repository secret NPM_TOKEN; delete that secret once trusted
+# publishing works. See "Publishing" in README.md.
 on:
   push:
     tags: ["v*"]
@@ -29,3 +31,6 @@ jobs:
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm run check
       - run: npm publish --provenance --access public
+        env:
+          # empty when the secret isn't set: npm then uses trusted publishing
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
