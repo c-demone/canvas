@@ -1,0 +1,74 @@
+/* rubix — Rubix's glass look (frontend/src/styles/tokens.css). Status colours
+   are the shared design-system set. Set data-cv-theme="rubix" (and
+   data-cv-scheme="light" for light) on <Canvas> or <CanvasShell>.
+   Inside Rubix, where the canvas sits on the app's background glows, set
+   --cv-bg: transparent. */
+[data-cv-theme="rubix"] {
+  --cv-font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cv-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --cv-bg: #0a0c10;
+  --cv-grid: rgba(140, 170, 210, .26);
+  --cv-text: #e8f0f8;
+  --cv-text-dim: #8796a8;
+  --cv-node-bg: rgba(30, 37, 48, .78);
+  --cv-node-border: rgba(140, 170, 210, .14);
+  --cv-node-radius: 12px;
+  --cv-node-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  --cv-node-blur: none;
+  --cv-group-bg: rgba(80, 168, 255, .04);
+  --cv-group-border: rgba(140, 170, 210, .26);
+  --cv-group-head: #0f1218;
+  --cv-group-radius: 16px;
+  --cv-accent: #50a8ff;
+  --cv-focus: #50a8ff;
+  --cv-edge: #8796a8;
+  --cv-edge-active: #18c3ef;
+  --cv-edge-width: 1.5px;
+  --cv-panel-bg: rgba(17, 21, 28, .58);
+  --cv-panel-border: rgba(140, 170, 210, .14);
+  --cv-panel-blur: blur(20px);
+  --cv-motion: .25s;
+  --cv-ease: cubic-bezier(.2, .8, .2, 1);
+
+  --cv-status-pending: #f2b84b;
+  --cv-status-running: #18c3ef;
+  --cv-status-completed: #5ccb8a;
+  --cv-status-failed: #f2777a;
+  --cv-status-cancelled: #d58ad9;
+  --cv-status-skipped: #7d8896;
+  color-scheme: dark;
+}
+
+[data-cv-theme="rubix"][data-cv-scheme="light"] {
+  --cv-bg: #eef2f7;
+  --cv-grid: rgba(40, 60, 90, .24);
+  --cv-text: #111827;
+  --cv-text-dim: #56657a;
+  --cv-node-bg: rgba(255, 255, 255, .86);
+  --cv-node-border: rgba(40, 60, 90, .12);
+  --cv-node-shadow: 0 8px 24px rgba(17, 24, 39, .08);
+  --cv-group-bg: rgba(0, 120, 212, .03);
+  --cv-group-border: rgba(40, 60, 90, .24);
+  --cv-group-head: #e4e8f0;
+  --cv-accent: #0067b8;
+  --cv-focus: #0067b8;
+  --cv-edge: #56657a;
+  --cv-edge-active: #0a7396;
+  --cv-panel-bg: rgba(255, 255, 255, .62);
+  --cv-panel-border: rgba(40, 60, 90, .12);
+
+  --cv-status-pending: #8f5d00;
+  --cv-status-running: #0a7396;
+  --cv-status-completed: #1e7a45;
+  --cv-status-failed: #c42b32;
+  --cv-status-cancelled: #9a3fa0;
+  --cv-status-skipped: #5f6b78;
+  color-scheme: light;
+}
+
+/* Rubix containers are dashed outlines with the label on the border. */
+[data-cv-theme="rubix"] .cv-group:not(.is-collapsed) { border-style: dashed; border-width: 1.5px; }
+[data-cv-theme="rubix"] .cv-node:hover { transform: translateY(-2px); transition: transform .25s cubic-bezier(.3, 1.35, .4, 1), border-color .2s; }
+@media (prefers-reduced-motion: reduce) {
+  [data-cv-theme="rubix"] .cv-node:hover { transform: none; }
+}

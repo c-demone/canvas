@@ -1,0 +1,63 @@
+/* catena — values from the Catena Design System (tokens.json), the same as
+   catena's terminal monitor. Set data-cv-theme="catena" (and
+   data-cv-scheme="light" for light) on <Canvas> or <CanvasShell>. */
+[data-cv-theme="catena"] {
+  --cv-font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cv-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --cv-bg: #06080b;
+  --cv-grid: rgba(138, 154, 171, .18);
+  --cv-text: #e6eaf0;
+  --cv-text-dim: #8a9aab;
+  --cv-node-bg: #10141b;
+  --cv-node-border: #1e2530;
+  --cv-node-radius: 8px;
+  --cv-node-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+  --cv-node-blur: none;
+  --cv-group-bg: rgba(16, 20, 27, .55);
+  --cv-group-border: #1e2530;
+  --cv-group-head: #0f1622;
+  --cv-group-radius: 10px;
+  --cv-accent: #18c3ef;
+  --cv-focus: #4fd3f5;
+  --cv-edge: #3b6496;
+  --cv-edge-active: #18c3ef;
+  --cv-edge-width: 1.5px;
+  --cv-panel-bg: #0a0c10;
+  --cv-panel-border: #1e2530;
+  --cv-panel-blur: none;
+
+  --cv-status-pending: #f2b84b;
+  --cv-status-running: #18c3ef;
+  --cv-status-completed: #5ccb8a;
+  --cv-status-failed: #f2777a;
+  --cv-status-cancelled: #d58ad9;
+  --cv-status-skipped: #7d8896;
+  color-scheme: dark;
+}
+
+[data-cv-theme="catena"][data-cv-scheme="light"] {
+  --cv-bg: #eef1f5;
+  --cv-grid: rgba(78, 93, 110, .2);
+  --cv-text: #0f1622;
+  --cv-text-dim: #4e5d6e;
+  --cv-node-bg: #ffffff;
+  --cv-node-border: #d0d8e4;
+  --cv-node-shadow: 0 3px 10px rgba(15, 22, 34, .08);
+  --cv-group-bg: rgba(255, 255, 255, .6);
+  --cv-group-border: #d0d8e4;
+  --cv-group-head: #e4e9f0;
+  --cv-accent: #0a7396;
+  --cv-focus: #0a7396;
+  --cv-edge: #213c5e;
+  --cv-edge-active: #0a7396;
+  --cv-panel-bg: #f7f8fa;
+  --cv-panel-border: #d0d8e4;
+
+  --cv-status-pending: #8f5d00;
+  --cv-status-running: #0a7396;
+  --cv-status-completed: #1e7a45;
+  --cv-status-failed: #c42b32;
+  --cv-status-cancelled: #9a3fa0;
+  --cv-status-skipped: #5f6b78;
+  color-scheme: light;
+}

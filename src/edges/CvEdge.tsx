@@ -1,0 +1,55 @@
+import { BaseEdge, getBezierPath, Position, useInternalNode, type Edge, type EdgeProps, type InternalNode } from "@xyflow/react"
+import { memo } from "react"
+import { useStore } from "zustand"
+import { useCanvas } from "../context"
+import { arrowPath, floatingEnds, flowEnds, type Rect, type Side } from "../floating"
+import type { ResolvedEdgeKind } from "../registry"
+
+export type CvEdgeData = {
+  kind: ResolvedEdgeKind
+  /** The original target nodes (several when the line enters a collapsed group). */
+  targets: string[]
+  count: number
+  title?: string
+  /** Left-to-right layout: lines leave the right side and enter the left. */
+  flow: boolean
+}
+export type CvFlowEdge = Edge<CvEdgeData, "cv">
+
+const POS: Record<Side, Position> = { top: Position.Top, right: Position.Right, bottom: Position.Bottom, left: Position.Left }
+
+function rect(n: InternalNode): Rect {
+  const p = n.internals.positionAbsolute
+  return { x: p.x, y: p.y, w: n.measured.width ?? n.width ?? 0, h: n.measured.height ?? n.height ?? 0 }
+}
+
+/**
+ * A typed line: stroke and arrowhead from its kind, floating ends, and the
+ * active look (`--cv-edge-active`) while one of its targets is running.
+ */
+export const CvEdge = memo(function CvEdge(props: EdgeProps<CvFlowEdge>) {
+  const { store } = useCanvas()
+  const data = props.data!
+  const from = useInternalNode(props.source)
+  const to = useInternalNode(props.target)
+  const active = useStore(store, (s) => data.targets.some((t) => s.status[t] === "running"))
+  if (!from || !to) return null
+  const { s, t } = data.flow ? flowEnds(rect(from), rect(to)) : floatingEnds(rect(from), rect(to))
+  const [path, labelX, labelY] = getBezierPath({
+    sourceX: s.x, sourceY: s.y, sourcePosition: POS[s.side],
+    targetX: t.x, targetY: t.y, targetPosition: POS[t.side],
+  })
+  const title = data.title ?? (data.count > 1 ? `${data.count} ${data.kind.name} edges` : undefined)
+  return (
+    <g className={`cv-edge cv-edge--${data.kind.name} cv-stroke--${data.kind.stroke} ${data.kind.className ?? ""} ${active ? "is-active" : ""}`}>
+      <BaseEdge id={props.id} path={path} label={props.label} labelX={labelX} labelY={labelY}
+        labelBgPadding={[4, 2]} labelBgBorderRadius={3} interactionWidth={0} />
+      {data.kind.arrow && <path d={arrowPath(t)} className="cv-edge__arrow" />}
+      <path d={path} fill="none" stroke="transparent" strokeWidth={14} className="react-flow__edge-interaction">
+        {title && <title>{title}</title>}
+      </path>
+    </g>
+  )
+})
+
+export const edgeTypes = { cv: CvEdge }

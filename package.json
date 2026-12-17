@@ -1,0 +1,86 @@
+{
+  "name": "@c-demone/canvas",
+  "version": "0.1.0",
+  "description": "A themeable graph canvas for React: typed nodes and edges, live status, automatic layout, collapsible groups. Shared by Rubix and catena-app.",
+  "author": "c-demone <c.demone@hotmail.com>",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/c-demone/canvas",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/c-demone/canvas.git"
+  },
+  "bugs": "https://github.com/c-demone/canvas/issues",
+  "keywords": [
+    "react",
+    "react-flow",
+    "graph",
+    "dag",
+    "canvas",
+    "diagram",
+    "elkjs"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./themes/rubix.css": "./dist/themes/rubix.css",
+    "./themes/catena.css": "./dist/themes/catena.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsup && node scripts/copy-css.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build -o storybook-static",
+    "check": "npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "npm run check"
+  },
+  "peerDependencies": {
+    "@xyflow/react": "^13.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.0"
+  },
+  "dependencies": {
+    "elkjs": "^0.12.2"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "^11.0.7",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "@xyflow/react": "^13.1.0",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "storybook": "^11.0.7",
+    "tsup": "^9.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2",
+    "zustand": "^5.1.0"
+  }
+}
