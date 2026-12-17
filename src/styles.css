@@ -1,0 +1,199 @@
+/* @c-demone/canvas — structure. Every colour, radius and motion value comes
+   from a --cv-* token; a theme file sets them (themes/rubix.css,
+   themes/catena.css). Import after React Flow's base.css:
+
+     import "@xyflow/react/dist/base.css"
+     import "@c-demone/canvas/styles.css"
+     import "@c-demone/canvas/themes/catena.css"
+*/
+
+:where(.cv-shell, .cv-root:not(.cv-shell .cv-root)) {
+  /* Fallbacks, so the canvas is usable with no theme loaded. Zero
+     specificity and set only on the outermost element, so a theme on the
+     shell reaches the canvas inside it. */
+  --cv-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cv-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --cv-bg: #0b0e13;
+  --cv-grid: rgba(140, 170, 210, .22);
+  --cv-text: #e6eaf0;
+  --cv-text-dim: #8a9aab;
+  --cv-node-bg: #121821;
+  --cv-node-border: #253041;
+  --cv-node-radius: 10px;
+  --cv-node-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+  --cv-node-blur: none;
+  --cv-group-bg: rgba(255, 255, 255, .025);
+  --cv-group-border: #2b3646;
+  --cv-group-head: #0f1622;
+  --cv-group-radius: 14px;
+  --cv-accent: #18c3ef;
+  --cv-focus: var(--cv-accent);
+  --cv-edge: #6b7a8c;
+  --cv-edge-active: var(--cv-accent);
+  --cv-edge-width: 1.5px;
+  --cv-panel-bg: #10141b;
+  --cv-panel-border: #1e2530;
+  --cv-panel-blur: none;
+  --cv-motion: .2s;
+  --cv-ease: cubic-bezier(.2, .8, .2, 1);
+
+  --cv-status-pending: #f2b84b;
+  --cv-status-running: #18c3ef;
+  --cv-status-completed: #5ccb8a;
+  --cv-status-failed: #f2777a;
+  --cv-status-cancelled: #d58ad9;
+  --cv-status-skipped: #7d8896;
+  --cv-glyph-pending: "○";
+  --cv-glyph-running: "◐";
+  --cv-glyph-completed: "✓";
+  --cv-glyph-failed: "×";
+  --cv-glyph-cancelled: "⊘";
+  --cv-glyph-skipped: "–";
+}
+.cv-root, .cv-shell { font-family: var(--cv-font); color: var(--cv-text); }
+
+/* ── Canvas ─────────────────────────────────────────────────────────────── */
+.cv-root { position: relative; width: 100%; height: 100%; background: var(--cv-bg); outline: none; }
+.cv-root:focus-visible { box-shadow: inset 0 0 0 2px var(--cv-focus); }
+.cv-root .react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke-default: var(--cv-edge);
+  --xy-controls-button-background-color: var(--cv-panel-bg);
+  --xy-controls-button-background-color-hover: var(--cv-node-bg);
+  --xy-controls-button-color: var(--cv-text);
+  --xy-controls-button-border-color: var(--cv-panel-border);
+}
+.cv-root .react-flow__controls { border-radius: 10px; overflow: hidden; box-shadow: var(--cv-node-shadow); border: 1px solid var(--cv-panel-border); }
+.cv-root .react-flow__controls-button {
+  width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0;
+  border-bottom: 1px solid var(--cv-panel-border); background: var(--cv-panel-bg); color: var(--cv-text-dim); cursor: pointer;
+}
+.cv-root .react-flow__controls-button:last-child { border-bottom: 0; }
+.cv-root .react-flow__controls-button:hover { background: var(--cv-node-bg); color: var(--cv-text); }
+.cv-root .react-flow__controls-button svg { width: 11px; height: 11px; fill: currentColor; }
+/* Read-only: nodes glide to new places when a group expands or collapses. */
+.cv-root[data-cv-mode="view"] .react-flow__node { transition: transform .3s var(--cv-ease); }
+
+/* ── Nodes ──────────────────────────────────────────────────────────────── */
+.cv-node {
+  box-sizing: border-box; width: 100%; height: 100%;
+  display: flex; align-items: center; gap: 9px; padding: 8px 12px;
+  background: var(--cv-node-bg); border: 1px solid var(--cv-node-border); border-radius: var(--cv-node-radius);
+  box-shadow: var(--cv-node-shadow); backdrop-filter: var(--cv-node-blur); -webkit-backdrop-filter: var(--cv-node-blur);
+  transition: border-color var(--cv-motion), box-shadow var(--cv-motion), opacity var(--cv-motion);
+}
+.cv-node__text { min-width: 0; display: flex; flex-direction: column; }
+.cv-node__label { font-size: 12px; font-weight: 600; color: var(--cv-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-node__subtitle { font-size: 10px; color: var(--cv-text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-node.is-selected, .cv-group.is-selected { border-color: var(--cv-focus); box-shadow: 0 0 0 1px var(--cv-focus), var(--cv-node-shadow); }
+.cv-node.is-failed { border-color: color-mix(in srgb, var(--cv-status-failed) 70%, transparent); }
+.cv-node.is-running { border-color: color-mix(in srgb, var(--cv-status-running) 60%, transparent); }
+.cv-node.is-skipped, .cv-node.is-cancelled { opacity: .75; }
+.cv-node-full { width: 100%; height: 100%; }
+
+/* Handles: invisible in view mode; in edit mode a dot on hover to start a line. */
+.cv-root .react-flow__handle.cv-handle { width: 8px; height: 8px; min-width: 0; min-height: 0; background: var(--cv-node-bg); border: 1px solid var(--cv-node-border); opacity: 0; }
+.cv-root[data-cv-mode="edit"] .react-flow__node:hover .cv-handle--out { opacity: 1; }
+.cv-root[data-cv-mode="view"] .react-flow__handle { pointer-events: none; }
+
+/* ── Status ─────────────────────────────────────────────────────────────── */
+.cv-status { position: relative; flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 13px; line-height: 1; }
+.cv-status__glyph::before { font-weight: 700; }
+.cv-status--pending { color: var(--cv-status-pending); }
+.cv-status--running { color: var(--cv-status-running); }
+.cv-status--completed { color: var(--cv-status-completed); }
+.cv-status--failed { color: var(--cv-status-failed); }
+.cv-status--cancelled { color: var(--cv-status-cancelled); }
+.cv-status--skipped { color: var(--cv-status-skipped); }
+.cv-status--pending .cv-status__glyph::before { content: var(--cv-glyph-pending); }
+.cv-status--running .cv-status__glyph::before { content: var(--cv-glyph-running); }
+.cv-status--completed .cv-status__glyph::before { content: var(--cv-glyph-completed); }
+.cv-status--failed .cv-status__glyph::before { content: var(--cv-glyph-failed); }
+.cv-status--cancelled .cv-status__glyph::before { content: var(--cv-glyph-cancelled); }
+.cv-status--skipped .cv-status__glyph::before { content: var(--cv-glyph-skipped); }
+/* Running: a spinner ring round the glyph. */
+.cv-status--running::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%;
+  border: 1.5px solid transparent; border-top-color: currentColor;
+  animation: cv-spin .9s linear infinite;
+}
+@keyframes cv-spin { to { transform: rotate(360deg); } }
+
+.cv-counts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 8px 34px; font: 11px var(--cv-mono); }
+.cv-counts__item { display: inline-flex; align-items: center; gap: 3px; }
+.cv-counts__item .cv-status__glyph::before { font-weight: 700; }
+
+/* ── Groups ─────────────────────────────────────────────────────────────── */
+.cv-group {
+  position: relative; box-sizing: border-box; width: 100%; height: 100%;
+  background: var(--cv-group-bg); border: 1px solid var(--cv-group-border); border-radius: var(--cv-group-radius);
+}
+.cv-group__head {
+  display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px;
+  font: 600 11px var(--cv-font); color: var(--cv-text-dim); letter-spacing: .02em;
+}
+.cv-group__label { color: var(--cv-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-group__subtitle { font-style: normal; font-weight: 400; color: var(--cv-text-dim); white-space: nowrap; }
+.cv-group__toggle {
+  flex: none; width: 18px; height: 18px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 4px; background: none; color: var(--cv-text-dim); cursor: pointer; font-size: 11px;
+}
+.cv-group__toggle:hover { background: var(--cv-group-head); color: var(--cv-text); }
+.cv-group__toggle:focus-visible { outline: 2px solid var(--cv-focus); }
+.cv-group.is-collapsed { background: var(--cv-node-bg); border-style: solid; box-shadow: var(--cv-node-shadow); }
+/* A collapsed group reads as a stack. */
+.cv-group.is-collapsed::after {
+  content: ""; position: absolute; inset: 4px -4px -4px 4px; z-index: -1;
+  border: 1px solid var(--cv-group-border); border-radius: var(--cv-group-radius); background: var(--cv-node-bg); opacity: .6;
+}
+.cv-root .cv-resize-line { border-color: var(--cv-focus); }
+.cv-root .cv-resize-corner { width: 8px; height: 8px; border: 1px solid var(--cv-focus); background: var(--cv-node-bg); }
+
+/* ── Edges ──────────────────────────────────────────────────────────────── */
+.cv-edge .react-flow__edge-path { stroke: var(--cv-edge); stroke-width: var(--cv-edge-width); transition: stroke var(--cv-motion); }
+.cv-edge__arrow { fill: var(--cv-edge); stroke: none; transition: fill var(--cv-motion); }
+.cv-stroke--dashed .react-flow__edge-path { stroke-dasharray: 6 5; }
+.cv-stroke--dotted .react-flow__edge-path { stroke-dasharray: 2 4; }
+.cv-edge.is-active .react-flow__edge-path { stroke: var(--cv-edge-active); }
+.cv-edge.is-active .cv-edge__arrow { fill: var(--cv-edge-active); }
+.cv-root .react-flow__edge-textbg { fill: var(--cv-bg); }
+.cv-root .react-flow__edge-text { fill: var(--cv-text-dim); font: 9px var(--cv-mono); }
+
+/* ── Messages ───────────────────────────────────────────────────────────── */
+.cv-toast {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 10;
+  padding: 7px 12px; border-radius: 8px; font-size: 12px;
+  background: var(--cv-panel-bg); border: 1px solid var(--cv-panel-border); color: var(--cv-text); box-shadow: var(--cv-node-shadow);
+}
+
+/* ── Shell: right-side panels and bottom dock ───────────────────────────── */
+.cv-shell { display: flex; width: 100%; height: 100%; min-height: 0; background: var(--cv-bg); }
+.cv-shell__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cv-shell__canvas { flex: 1; min-height: 0; position: relative; }
+.cv-panel, .cv-dock {
+  position: relative; background: var(--cv-panel-bg);
+  backdrop-filter: var(--cv-panel-blur); -webkit-backdrop-filter: var(--cv-panel-blur);
+}
+.cv-panel { flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--cv-panel-border); min-height: 0; }
+.cv-panel__grip { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; }
+.cv-panel__tabs { display: flex; gap: 2px; padding: 6px 6px 0; border-bottom: 1px solid var(--cv-panel-border); overflow-x: auto; }
+.cv-tab { display: flex; align-items: center; border-radius: 7px 7px 0 0; }
+.cv-tab.is-active { background: var(--cv-node-bg); box-shadow: inset 0 -2px 0 var(--cv-accent); }
+.cv-tab__btn, .cv-tab__close { border: 0; background: none; color: var(--cv-text-dim); cursor: pointer; font: 500 12px var(--cv-font); }
+.cv-tab__btn { padding: 7px 4px 7px 10px; }
+.cv-tab.is-active .cv-tab__btn { color: var(--cv-text); }
+.cv-tab__close { padding: 4px 8px 4px 4px; font-size: 10px; opacity: .6; }
+.cv-tab__close:hover { opacity: 1; }
+.cv-panel__body { flex: 1; min-height: 0; overflow: auto; }
+.cv-dock { flex: none; display: flex; flex-direction: column; border-top: 1px solid var(--cv-panel-border); }
+.cv-dock__grip { position: absolute; top: -3px; left: 0; right: 0; height: 6px; cursor: row-resize; z-index: 2; }
+.cv-dock__head { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; font: 600 11px var(--cv-font); color: var(--cv-text-dim); }
+.cv-dock__toggle { border: 0; background: none; color: var(--cv-text-dim); cursor: pointer; padding: 2px 4px; }
+.cv-dock__body { flex: 1; min-height: 0; overflow: auto; }
+.cv-tab__btn:focus-visible, .cv-tab__close:focus-visible, .cv-dock__toggle:focus-visible { outline: 2px solid var(--cv-focus); outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-status--running::after { animation: none; border-color: transparent; }
+  .cv-root[data-cv-mode="view"] .react-flow__node { transition: none; }
+  .cv-node, .cv-edge .react-flow__edge-path, .cv-edge__arrow { transition: none; }
+}

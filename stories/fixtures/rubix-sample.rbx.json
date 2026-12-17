@@ -1,0 +1,22 @@
+{
+  "_comment": "A trimmed Rubix .rbx (version, metadata, resources, edges). Positions are relative to the container, as in Rubix.",
+  "version": 1,
+  "metadata": { "id": "canvas-sample", "name": "web-tier", "provider": "azure", "region": "canadacentral" },
+  "resources": [
+    { "id": "rg", "type": "management.resource_group", "name": "rg-web", "canvas": { "x": 0, "y": 0, "width": 900, "height": 520 } },
+    { "id": "vnet", "type": "network.vpc", "name": "vnet-web", "properties": { "address_space": "10.20.0.0/16" }, "container_id": "rg", "canvas": { "x": 24, "y": 56, "width": 600, "height": 430 } },
+    { "id": "snet-app", "type": "network.subnet", "name": "snet-app", "properties": { "cidr": "10.20.1.0/24" }, "container_id": "vnet", "canvas": { "x": 24, "y": 56, "width": 270, "height": 340 } },
+    { "id": "snet-data", "type": "network.subnet", "name": "snet-data", "properties": { "cidr": "10.20.2.0/24" }, "container_id": "vnet", "canvas": { "x": 310, "y": 56, "width": 266, "height": 200 } },
+    { "id": "vm-web-1", "type": "compute.virtual_machine", "name": "vm-web-1", "properties": { "size": "Standard_D2s_v5" }, "container_id": "snet-app", "canvas": { "x": 24, "y": 56 } },
+    { "id": "vm-web-2", "type": "compute.virtual_machine", "name": "vm-web-2", "properties": { "size": "Standard_D2s_v5" }, "container_id": "snet-app", "canvas": { "x": 24, "y": 156 } },
+    { "id": "pg", "type": "database.postgres", "name": "pg-web", "properties": { "sku": "B_Standard_B1ms" }, "container_id": "snet-data", "canvas": { "x": 24, "y": 56 } },
+    { "id": "st", "type": "storage.object", "name": "stwebassets", "container_id": "rg", "canvas": { "x": 660, "y": 80 } },
+    { "id": "kv", "type": "security.key_vault", "name": "kv-web", "container_id": "rg", "canvas": { "x": 660, "y": 200 } }
+  ],
+  "edges": [
+    { "id": "e1", "source": "vm-web-1", "target": "pg", "relationship": "connects_to", "port": "5432" },
+    { "id": "e2", "source": "vm-web-2", "target": "pg", "relationship": "connects_to", "port": "5432" },
+    { "id": "e3", "source": "vm-web-1", "target": "st", "relationship": "reads_from", "port": "443" },
+    { "id": "e4", "source": "vm-web-2", "target": "kv", "relationship": "reads_secrets_from" }
+  ]
+}

@@ -1,1 +1,147 @@
-# canvas
+# @c-demone/canvas
+
+A themeable graph canvas for React, built on [React Flow](https://reactflow.dev). Typed nodes and edges, live status, automatic layout and collapsible groups. It's the canvas shared by [Rubix](https://github.com/c-demone/rubix) and [catena-app](https://github.com/c-demone/catena-app), and each app keeps its own look.
+
+- **Each app keeps its own format.** An adapter maps your model to `CanvasNode` and `CanvasEdge`; the canvas never reads or writes your documents.
+- **Live status:** six statuses, each with a glyph and a colour. Updates are batched per animation frame. A change re-renders only the node it touches, so runs with hundreds of nodes stay smooth.
+- **Automatic layout** with ELK (layered, left to right), or your own positions.
+- **Groups:** containers, or a parameter sweep that collapses into one box with counts per status.
+- **Read-only or edit mode.** Keyboard navigation: arrow keys move the selection, Enter opens the selected node.
+- **Panels and dock:** right-side panels as closable tabs, plus a bottom dock.
+- **Themes:** `catena` and `rubix` ship, each in dark and light. Every value is a `--cv-*` CSS variable.
+
+## Install
+
+```sh
+npm install @c-demone/canvas @xyflow/react react react-dom zustand
+```
+
+## Use
+
+```tsx
+import "@xyflow/react/dist/base.css"
+import "@c-demone/canvas/styles.css"
+import "@c-demone/canvas/themes/catena.css"
+import { Canvas, CanvasShell, createCanvasStore, createRegistry } from "@c-demone/canvas"
+
+const registry = createRegistry()
+  .node("job", { width: 200, height: 56 })
+  .node("sweep", { group: { collapsible: true, collapsed: (n) => n > 12 } })
+  .edge("afterok", { stroke: "solid" })
+  .edge("data", { stroke: "solid" })
+  .edge("afterany", { stroke: "dashed" })
+  .edge("afternotok", { stroke: "dashed" })
+
+const store = createCanvasStore()
+
+// Live updates, e.g. from server-sent events:
+events.addEventListener("state", (e) => {
+  const { job, state } = JSON.parse(e.data)
+  store.applyStatus({ id: job, status: toStatus(state) })
+})
+
+export function RunMonitor({ nodes, edges }) {
+  const [selected, setSelected] = useState<string[]>([])
+  return (
+    <CanvasShell theme="catena" colorScheme="dark"
+      panels={selected.length ? [{ id: "job", title: "Job details", content: <JobDetails id={selected[0]} /> }] : []}
+      onPanelClose={() => setSelected([])}
+      dock={{ title: "Run log", content: <RunLog /> }}>
+      <Canvas nodes={nodes} edges={edges} registry={registry} store={store}
+        theme="catena" mode="view" layout="auto"
+        selected={selected} onSelectionChange={setSelected} onOpen={(id) => setSelected([id])} />
+    </CanvasShell>
+  )
+}
+```
+
+### Nodes and edges
+
+```ts
+interface CanvasNode {
+  id: string
+  kind?: string         // a registered kind; "default" if left out
+  label: string
+  subtitle?: string
+  parentId?: string     // the group it sits in
+  position?: XY         // layout="manual" only
+  size?: Size           // overrides the kind's size
+  status?: Status       // starting status; later changes go through the store
+  data?: unknown        // for your own node bodies
+}
+
+interface CanvasEdge {
+  id: string
+  source: string
+  target: string
+  kind?: string
+  label?: string
+  title?: string        // tooltip
+}
+```
+
+A kind can replace a node's body with its own component (`component`), which receives `{ node, status, selected, mode }`. With `frame: "full"` it can also replace the frame.
+
+### Status
+
+| Status | Glyph | Token |
+|---|---|---|
+| pending | ○ | `--cv-status-pending` |
+| running | ◐ + spinner | `--cv-status-running` |
+| completed | ✓ | `--cv-status-completed` |
+| failed | × | `--cv-status-failed` |
+| cancelled | ⊘ | `--cv-status-cancelled` |
+| skipped | – | `--cv-status-skipped` |
+
+A theme can change a glyph with `--cv-glyph-<status>`. Colour never carries a status alone. With reduced motion, the spinner stays still.
+
+### Layout
+
+- `layout="auto"` lays the graph out with ELK every time its structure changes. A status change never triggers a layout.
+- `layout="manual"` uses the nodes' own positions. For a "Tidy up" command, call `layoutGraph(visibleGraph(...))` yourself.
+- For big graphs, run ELK in a Web Worker through `layoutConfig.createElk`.
+
+### Editing (unstable until 0.2)
+
+`mode="edit"` turns on dragging, connecting and resizing. These hooks are available:
+
+| Hook | Purpose |
+|---|---|
+| `canConnect(source, target) → { ok, reason }` | Refuse a line, for example one that would create a cycle |
+| `onConnect` | A line was drawn |
+| `canDrop(id, group) → { ok, reason }` | Refuse a drop into a group |
+| `onReparent` | A node moved into another group |
+| `onLayoutChange` | Nodes were moved or resized |
+
+When a hook refuses, its reason is shown on the canvas. In edit mode, plain arrow keys nudge the selected nodes, and Alt+arrow moves the selection.
+
+## Develop
+
+```sh
+npm install
+npm run storybook   # http://localhost:6006
+npm run check       # typecheck, tests, build
+```
+
+The stories include a reference adapter for each app:
+
+- catena: graph JSON from `GET /api/v1/runs/{id}/graph` and `manifests/to-graph`;
+- Rubix: a `.rbx` file.
+
+Each adapter runs on mock data. The 500-node story shows a frame counter.
+
+## Publishing
+
+1. Raise the version in `package.json` and `CHANGELOG.md`, then merge.
+2. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`.
+3. The publish workflow runs the checks and publishes to npm with provenance.
+
+**The first time only:**
+
+1. Publish by hand from your machine (`npm login`, then `npm publish --access public`), because trusted publishing can only be set up on a package that already exists.
+2. On npmjs.com, go to the package's Settings › Trusted publishing.
+3. Add GitHub Actions with repository `c-demone/canvas`, workflow `publish.yml` and environment `npm`.
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE).

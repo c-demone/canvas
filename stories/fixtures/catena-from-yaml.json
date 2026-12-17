@@ -1,0 +1,15 @@
+{
+  "_comment": "POST /api/v1/manifests/to-graph (graph/from-yaml) output for examples/3_lux_pipeline/pipeline.yml in catena-py, data trimmed.",
+  "version": 1,
+  "manifest": { "cluster_profile": "dev" },
+  "nodes": [
+    { "id": "clean", "data": { "job_script": "scripts/clean.py", "outputs": { "rates": { "kind": "table" } } } },
+    { "id": "model", "data": { "job_script": "scripts/model.R", "outputs": { "fit": { "kind": "table" } } } },
+    { "id": "report", "data": { "job_script": "scripts/report.sh", "outputs": { "summary": { "kind": "blob" } } } }
+  ],
+  "edges": [
+    { "id": "clean.rates->model.rates", "source": "clean", "sourceHandle": "rates", "target": "model", "targetHandle": "rates", "kind": "data" },
+    { "id": "clean.rates->report.rates", "source": "clean", "sourceHandle": "rates", "target": "report", "targetHandle": "rates", "kind": "data" },
+    { "id": "model.fit->report.fit", "source": "model", "sourceHandle": "fit", "target": "report", "targetHandle": "fit", "kind": "data" }
+  ]
+}
