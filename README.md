@@ -1,5 +1,13 @@
 # @c-demone/canvas
 
+<p>
+<a href="https://github.com/c-demone/canvas/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/c-demone/canvas/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+<a href="https://www.npmjs.com/package/@c-demone/canvas"><img alt="npm" src="https://img.shields.io/npm/v/@c-demone/canvas?color=18c3ef"></a>
+<img alt="React" src="https://img.shields.io/badge/react-19-3b6496">
+<img alt="React Flow" src="https://img.shields.io/badge/React%20Flow-13-213c5e">
+<a href="LICENSE"><img alt="License" src="https://img.shields.io/npm/l/@c-demone/canvas"></a>
+</p>
+
 A themeable graph canvas for React, built on [React Flow](https://reactflow.dev). Typed nodes and edges, live status, automatic layout and collapsible groups. It's the canvas shared by [Rubix](https://github.com/c-demone/rubix) and [catena-app](https://github.com/c-demone/catena-app), and each app keeps its own look.
 
 - **Each app keeps its own format.** An adapter maps your model to `CanvasNode` and `CanvasEdge`; the canvas never reads or writes your documents.
