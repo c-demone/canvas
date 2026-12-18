@@ -25,6 +25,9 @@ export interface VisibleEdge {
   targets: string[]
   /** How many original edges this line stands for. */
   count: number
+  /** Ports, kept only while both ends are drawn as themselves (not inside a collapsed group). */
+  sourcePort?: string
+  targetPort?: string
 }
 
 export interface VisibleGraph {
@@ -101,7 +104,10 @@ export function visibleGraph(
     const s = owner.get(e.source)
     const t = owner.get(e.target)
     if (!s || !t || s === t) continue
-    const key = `${s}\u0000${t}\u0000${e.kind ?? ""}`
+    const direct = s === e.source && t === e.target
+    // lines between ports stay apart; anything into a collapsed group merges
+    const ported = direct && (e.sourcePort || e.targetPort)
+    const key = `${s}\u0000${t}\u0000${e.kind ?? ""}${ported ? `\u0000${e.sourcePort ?? ""}\u0000${e.targetPort ?? ""}` : ""}`
     const found = merged.get(key)
     if (found) {
       found.count++
@@ -111,7 +117,6 @@ export function visibleGraph(
       found.title = undefined
       continue
     }
-    const direct = s === e.source && t === e.target
     merged.set(key, {
       id: direct ? e.id : `cv:${s}->${t}:${e.kind ?? ""}`,
       source: s,
@@ -121,6 +126,7 @@ export function visibleGraph(
       title: e.title,
       targets: [e.target],
       count: 1,
+      ...(ported ? { sourcePort: e.sourcePort, targetPort: e.targetPort } : {}),
     })
   }
   return { nodes: out, edges: [...merged.values()], owner }

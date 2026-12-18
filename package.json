@@ -1,6 +1,6 @@
 {
   "name": "@c-demone/canvas",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A themeable graph canvas for React: typed nodes and edges, live status, automatic layout, collapsible groups. Shared by Rubix and catena-app.",
   "author": "c-demone <c.demone@hotmail.com>",
   "license": "Apache-2.0",

@@ -1,6 +1,6 @@
 import {
-  Background, BackgroundVariant, ConnectionMode, Controls, ReactFlow, ReactFlowProvider, SelectionMode, useReactFlow,
-  type Edge, type IsValidConnection, type Node, type NodeChange, type OnConnectEnd,
+  Background, BackgroundVariant, ConnectionMode, Controls, ReactFlow, ReactFlowProvider, SelectionMode, useNodesInitialized, useReactFlow,
+  type Edge, type FitViewOptions, type IsValidConnection, type Node, type NodeChange, type OnConnectEnd,
 } from "@xyflow/react"
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { useStore } from "zustand"
@@ -10,6 +10,7 @@ import { visibleGraph, type VisibleGraph } from "./groups"
 import { ARROWS, nearest } from "./keyboard"
 import { layoutGraph, sizeOf, structureKey, type Box, type LayoutConfig } from "./layout"
 import { nodeTypes, type CvNodeData } from "./nodes/CvNode"
+import { IN, OUT } from "./ports"
 import type { Registry } from "./registry"
 import { createCanvasStore, type CanvasStore, type StatusUpdate } from "./store"
 import type { CanvasEdge, CanvasNode, Size, Verdict, XY } from "./types"
@@ -45,6 +46,12 @@ export interface CanvasProps {
   /** May a line go from source to target? A refusal's reason is shown. */
   canConnect?: (source: string, target: string) => Verdict
   onConnect?: (source: string, target: string) => void
+  /**
+   * May a line go from an output port to a target? `targetPort` is the input it was
+   * dropped on, or null when it was dropped on the node's body (the app may make a new input).
+   */
+  canConnectPorts?: (source: string, sourcePort: string, target: string, targetPort: string | null) => Verdict
+  onConnectPorts?: (source: string, sourcePort: string, target: string, targetPort: string | null) => void
   /** May a node be dropped into a group (or onto the top level, `null`)? */
   canDrop?: (id: string, group: string | null) => Verdict
   /** A node dropped into another group (or the top level), at a position relative to it. */
@@ -52,6 +59,12 @@ export interface CanvasProps {
   /** Nodes moved or resized (positions relative to their parent). */
   onLayoutChange?: (changes: LayoutChange[]) => void
 
+  /**
+   * How the canvas fits the graph into view: when it first appears, and (read-only) each time
+   * the graph's shape changes after layout. `minZoom` keeps labels readable in a small pane;
+   * the rest can be panned to. Default `{ padding: "8%", maxZoom: 1.25 }`.
+   */
+  fitOptions?: Pick<FitViewOptions, "padding" | "minZoom" | "maxZoom">
   /** Pan/zoom buttons (default on). */
   controls?: boolean
   /** Dotted background (default on). */
@@ -72,6 +85,14 @@ export function Canvas(props: CanvasProps) {
       <CanvasInner {...props} />
     </ReactFlowProvider>
   )
+}
+
+/** The node under the pointer where a line was let go, if any. */
+function nodeAt(event: MouseEvent | TouchEvent): string | undefined {
+  const pt = "changedTouches" in event ? event.changedTouches[0] : event
+  if (!pt || typeof document === "undefined" || !document.elementFromPoint) return undefined
+  const el = document.elementFromPoint(pt.clientX, pt.clientY)
+  return (el?.closest(".react-flow__node") as HTMLElement | null)?.dataset.id
 }
 
 type FlowNode = Node<CvNodeData>
@@ -168,16 +189,45 @@ function CanvasInner(props: CanvasProps) {
   }, [ready, visible, boxOf, resized, moved, dataById, selSet, mode, layout])
 
   const flowDir = (layoutConfig?.direction ?? "RIGHT") === "RIGHT" && layout === "auto"
-  const flowEdges = useMemo<FlowEdge[]>(() => visible.edges.map((e) => ({
-    id: e.id,
-    source: e.source,
-    target: e.target,
-    type: "cv",
-    label: e.label,
-    selectable: false,
-    focusable: false,
-    data: { kind: registry.getEdge(e.kind), targets: e.targets, count: e.count, title: e.title, flow: flowDir },
-  })), [visible, registry, flowDir])
+  const flowEdges = useMemo<FlowEdge[]>(() => {
+    const byId = new Map(visible.nodes.map((v) => [v.node.id, v.node]))
+    return visible.edges.map((e) => {
+      // a port line needs both ports to exist on the nodes as drawn
+      const out = e.sourcePort ? byId.get(e.source)?.ports?.out?.find((p) => p.id === e.sourcePort) : undefined
+      const inn = e.targetPort ? byId.get(e.target)?.ports?.in?.find((p) => p.id === e.targetPort) : undefined
+      const port = out && inn ? { kind: out.kind ?? inn.kind } : undefined
+      return {
+        id: e.id,
+        source: e.source,
+        target: e.target,
+        ...(port ? { sourceHandle: OUT + out!.id, targetHandle: IN + inn!.id } : {}),
+        type: "cv",
+        label: e.label,
+        selectable: false,
+        focusable: false,
+        data: { kind: registry.getEdge(e.kind), targets: e.targets, count: e.count, title: e.title, flow: flowDir, port },
+      }
+    })
+  }, [visible, registry, flowDir])
+
+  // ── Fitting the view ────────────────────────────────────────────────────
+  // React Flow's own fitView runs on its first render, before automatic layout has placed
+  // anything; fit again once the nodes are laid out and measured. In edit mode only the first
+  // time, so adding a box doesn't move the view under the person's hands.
+  const fitRef = useRef(props.fitOptions)
+  fitRef.current = props.fitOptions
+  const fitted = useRef<string | null>(null)
+  const measured = useNodesInitialized()
+  useEffect(() => {
+    if (!ready || !measured || !flowNodes.length) return
+    if (fitted.current === key || (mode === "edit" && fitted.current !== null)) return
+    const first = fitted.current === null
+    fitted.current = key
+    const id = requestAnimationFrame(() => {
+      void flow.fitView({ padding: "8%", maxZoom: 1.25, ...fitRef.current, duration: first ? 0 : 200 })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [ready, measured, key, flowNodes.length, mode, flow])
 
   // ── Messages (refused connections and drops) ────────────────────────────
   const [message, setMessage] = useState<string | null>(null)
@@ -209,19 +259,36 @@ function CanvasInner(props: CanvasProps) {
   }, [selected, select, mode, props])
 
   const canConnect = props.canConnect
+  const canConnectPorts = props.canConnectPorts
   const isValidConnection: IsValidConnection = useCallback((c) => {
     if (!c.source || !c.target || c.source === c.target) return false
+    if (c.sourceHandle?.startsWith(OUT)) {
+      // from a port: only onto an input
+      if (!c.targetHandle?.startsWith(IN)) return false
+      return canConnectPorts ? canConnectPorts(c.source, c.sourceHandle.slice(OUT.length), c.target, c.targetHandle.slice(IN.length)).ok : true
+    }
     return canConnect ? canConnect(c.source, c.target).ok : true
-  }, [canConnect])
+  }, [canConnect, canConnectPorts])
 
-  const onConnectEnd: OnConnectEnd = useCallback((_, state) => {
+  const onConnectEnd: OnConnectEnd = useCallback((event, state) => {
     const from = state.fromNode?.id
-    const to = state.toNode?.id
+    // dropped on a node's body (not a handle): find the node under the pointer
+    const to = state.toNode?.id ?? nodeAt(event)
     if (!from || !to || from === to) return
+    const fromHandle = state.fromHandle?.id ?? null
+    if (fromHandle?.startsWith(OUT)) {
+      const port = fromHandle.slice(OUT.length)
+      const toHandle = state.toHandle?.id ?? null
+      const into = toHandle?.startsWith(IN) ? toHandle.slice(IN.length) : null
+      const verdict = canConnectPorts ? canConnectPorts(from, port, to, into) : { ok: true as const }
+      if (verdict.ok) props.onConnectPorts?.(from, port, to, into)
+      else setMessage(verdict.reason)
+      return
+    }
     const verdict = canConnect ? canConnect(from, to) : { ok: true as const }
     if (verdict.ok) props.onConnect?.(from, to)
     else setMessage(verdict.reason)
-  }, [canConnect, props])
+  }, [canConnect, canConnectPorts, props])
 
   const onNodeDragStop = useCallback((_: unknown, node: FlowNode) => {
     if (mode !== "edit" || !props.canDrop) return
@@ -307,7 +374,7 @@ function CanvasInner(props: CanvasProps) {
           selectionOnDrag={edit} panOnDrag={edit ? [1] : true} panOnScroll={edit} zoomOnScroll={!edit} selectionMode={SelectionMode.Full}
           multiSelectionKeyCode={edit ? ["Shift", "Meta", "Control"] : null} deleteKeyCode={null}
           disableKeyboardA11y={!edit} snapToGrid={edit} snapGrid={[11, 11]}
-          fitView fitViewOptions={{ padding: "8%", maxZoom: 1.25 }}
+          fitView fitViewOptions={{ padding: "8%", maxZoom: 1.25, ...props.fitOptions }}
           onlyRenderVisibleElements={flowNodes.length > 200} minZoom={0.1}
           proOptions={{ hideAttribution: true }}>
           {props.background !== false && <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="var(--cv-grid)" />}
