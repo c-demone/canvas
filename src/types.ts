@@ -32,6 +32,17 @@ export interface Size {
   height: number
 }
 
+/**
+ * A named place on a node where data comes in or goes out (catena's job inputs and
+ * outputs). `kind` picks the colour: `--cv-port-<kind>`, else `--cv-port`.
+ */
+export interface Port {
+  id: string
+  /** Shown beside the dot; the id if left out. */
+  label?: string
+  kind?: string
+}
+
 export interface CanvasNode<D = Record<string, unknown>> {
   id: string
   /** A kind registered with the registry ("default" if left out). */
@@ -48,6 +59,8 @@ export interface CanvasNode<D = Record<string, unknown>> {
   status?: Status
   /** Anything the app's own node components need. */
   data?: D
+  /** Inputs (left edge, hollow dots) and outputs (right edge, filled dots), one row each. */
+  ports?: { in?: Port[]; out?: Port[] }
 }
 
 export interface CanvasEdge<D = Record<string, unknown>> {
@@ -60,6 +73,10 @@ export interface CanvasEdge<D = Record<string, unknown>> {
   /** Tooltip naming the connection. */
   title?: string
   data?: D
+  /** An output of the source node: the line starts at that port. */
+  sourcePort?: string
+  /** An input of the target node: the line ends at that port. */
+  targetPort?: string
 }
 
 /** The answer of canConnect and canDrop. A refusal carries the reason shown to the user. */

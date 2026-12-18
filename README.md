@@ -76,6 +76,13 @@ interface CanvasNode {
   size?: Size           // overrides the kind's size
   status?: Status       // starting status; later changes go through the store
   data?: unknown        // for your own node bodies
+  ports?: { in?: Port[]; out?: Port[] }   // data in and out, one row each
+}
+
+interface Port {
+  id: string
+  label?: string        // the id if left out
+  kind?: string         // picks the colour: --cv-port-<kind>
 }
 
 interface CanvasEdge {
@@ -85,8 +92,14 @@ interface CanvasEdge {
   kind?: string
   label?: string
   title?: string        // tooltip
+  sourcePort?: string   // an output of the source: the line starts at its dot
+  targetPort?: string   // an input of the target: the line ends at its dot
 }
 ```
+
+### Ports
+
+A node with `ports` grows a row per input/output pair under its head. Inputs sit on the left edge as hollow dots, outputs on the right as filled dots, each labelled. An edge with `sourcePort` and `targetPort` runs from dot to dot, thicker (`--cv-port-edge-width`) and in the port's colour. Edges without ports still float between the boxes, and with ports on the sides, they start from the bottom edge instead. The catena theme colours `table` cyan and `files`/`blob` violet; any other kind takes `--cv-port`. Lines into a collapsed group merge as usual and lose their ports.
 
 A kind can replace a node's body with its own component (`component`), which receives `{ node, status, selected, mode }`. With `frame: "full"` it can also replace the frame.
 
@@ -109,7 +122,7 @@ A theme can change a glyph with `--cv-glyph-<status>`. Colour never carries a st
 - `layout="manual"` uses the nodes' own positions. For a "Tidy up" command, call `layoutGraph(visibleGraph(...))` yourself.
 - For big graphs, run ELK in a Web Worker through `layoutConfig.createElk`.
 
-### Editing (unstable until 0.2)
+### Editing
 
 `mode="edit"` turns on dragging, connecting and resizing. These hooks are available:
 
@@ -117,6 +130,8 @@ A theme can change a glyph with `--cv-glyph-<status>`. Colour never carries a st
 |---|---|
 | `canConnect(source, target) → { ok, reason }` | Refuse a line, for example one that would create a cycle |
 | `onConnect` | A line was drawn |
+| `canConnectPorts(source, port, target, targetPort \| null)` | Refuse a line from an output port; `targetPort` is null when it was dropped on the node's body |
+| `onConnectPorts` | A line was drawn from an output port to an input, or onto a node's body (the app may make a new input) |
 | `canDrop(id, group) → { ok, reason }` | Refuse a drop into a group |
 | `onReparent` | A node moved into another group |
 | `onLayoutChange` | Nodes were moved or resized |

@@ -38,10 +38,23 @@ const defaultElk = (): Promise<ELK> =>
     return new Ctor()
   }))
 
-/** A node's own size before layout: its saved size, its kind's, or a collapsed group's. */
+/** Height of one port row, and the space above and below the rows. */
+export const PORT_ROW = 22
+export const PORT_PAD = 6
+
+/** How many port rows a node has: its inputs and outputs side by side. */
+export function portRows(v: VisibleNode): number {
+  if (v.isGroup) return 0
+  const p = v.node.ports
+  return Math.max(p?.in?.length ?? 0, p?.out?.length ?? 0)
+}
+
+/** A node's own size before layout: its saved size, its kind's (taller by its port rows), or a collapsed group's. */
 export function sizeOf(v: VisibleNode): { width: number; height: number } {
   if (v.isGroup && v.collapsed) return COLLAPSED_SIZE
-  return v.node.size ?? { width: v.kind.width, height: v.kind.height }
+  if (v.node.size) return v.node.size
+  const rows = portRows(v)
+  return { width: v.kind.width, height: v.kind.height + (rows ? rows * PORT_ROW + PORT_PAD * 2 : 0) }
 }
 
 /**

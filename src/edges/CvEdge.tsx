@@ -3,7 +3,9 @@ import { memo } from "react"
 import { useStore } from "zustand"
 import { useCanvas } from "../context"
 import { arrowPath, floatingEnds, flowEnds, type Rect, type Side } from "../floating"
+import { portColor, portKind } from "../ports"
 import type { ResolvedEdgeKind } from "../registry"
+import type { CSSProperties } from "react"
 
 export type CvEdgeData = {
   kind: ResolvedEdgeKind
@@ -13,6 +15,8 @@ export type CvEdgeData = {
   title?: string
   /** Left-to-right layout: lines leave the right side and enter the left. */
   flow: boolean
+  /** A line between ports: it runs from the output's dot to the input's, in the port's colour. */
+  port?: { kind?: string }
 }
 export type CvFlowEdge = Edge<CvEdgeData, "cv">
 
@@ -34,14 +38,18 @@ export const CvEdge = memo(function CvEdge(props: EdgeProps<CvFlowEdge>) {
   const to = useInternalNode(props.target)
   const active = useStore(store, (s) => data.targets.some((t) => s.status[t] === "running"))
   if (!from || !to) return null
-  const { s, t } = data.flow ? flowEnds(rect(from), rect(to)) : floatingEnds(rect(from), rect(to))
+  // between ports: React Flow has placed both ends on the handles
+  const { s, t } = data.port
+    ? { s: { x: props.sourceX, y: props.sourceY, side: "right" as Side }, t: { x: props.targetX, y: props.targetY, side: "left" as Side } }
+    : data.flow ? flowEnds(rect(from), rect(to)) : floatingEnds(rect(from), rect(to))
   const [path, labelX, labelY] = getBezierPath({
     sourceX: s.x, sourceY: s.y, sourcePosition: POS[s.side],
     targetX: t.x, targetY: t.y, targetPosition: POS[t.side],
   })
   const title = data.title ?? (data.count > 1 ? `${data.count} ${data.kind.name} edges` : undefined)
   return (
-    <g className={`cv-edge cv-edge--${data.kind.name} cv-stroke--${data.kind.stroke} ${data.kind.className ?? ""} ${active ? "is-active" : ""}`}>
+    <g className={`cv-edge cv-edge--${data.kind.name} cv-stroke--${data.kind.stroke} ${data.kind.className ?? ""} ${active ? "is-active" : ""} ${data.port ? `cv-edge--port cv-port--${portKind(data.port.kind)}` : ""}`}
+      style={data.port ? { "--cv-edge": portColor(data.port.kind) } as CSSProperties : undefined}>
       <BaseEdge id={props.id} path={path} label={props.label} labelX={labelX} labelY={labelY}
         labelBgPadding={[4, 2]} labelBgBorderRadius={3} interactionWidth={0} />
       {data.kind.arrow && <path d={arrowPath(t)} className="cv-edge__arrow" />}

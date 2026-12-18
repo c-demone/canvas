@@ -22,6 +22,11 @@
   --cv-edge: #3b6496;
   --cv-edge-active: #18c3ef;
   --cv-edge-width: 1.5px;
+  /* data ports: tables (Arrow, Parquet) and files; "blob" is catena's name for files */
+  --cv-port: #8a9aab;
+  --cv-port-table: #18c3ef;
+  --cv-port-files: #8b6cff;
+  --cv-port-blob: #8b6cff;
   --cv-panel-bg: #0a0c10;
   --cv-panel-border: #1e2530;
   --cv-panel-blur: none;
@@ -50,6 +55,10 @@
   --cv-focus: #0a7396;
   --cv-edge: #213c5e;
   --cv-edge-active: #0a7396;
+  --cv-port: #4e5d6e;
+  --cv-port-table: #0a7396;
+  --cv-port-files: #5b3fd6;
+  --cv-port-blob: #5b3fd6;
   --cv-panel-bg: #f7f8fa;
   --cv-panel-border: #d0d8e4;
 

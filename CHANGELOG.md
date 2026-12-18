@@ -6,6 +6,24 @@ All notable changes to `@c-demone/canvas` are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+The editing API is stable from this release.
+
+### Added
+- Ports: `CanvasNode.ports` (`in` and `out`, each `{ id, label?, kind? }`) draws a row per input/output pair under the node's head, with hollow input dots on the left edge and filled output dots on the right. Nodes grow to fit, and automatic layout uses the taller size.
+- `CanvasEdge.sourcePort` / `targetPort`: a line from an output's dot to an input's, thicker (`--cv-port-edge-width`, 2.5px) and in the port kind's colour (`--cv-port-<kind>`, else `--cv-port`).
+- `canConnectPorts` / `onConnectPorts`: in edit mode, dragging from an output onto an input, or onto a node's body (`targetPort: null`), with the same refusal messages as `canConnect`. Inputs a line may land on are highlighted while you drag.
+- catena theme: `--cv-port-table` (cyan) and `--cv-port-files` / `--cv-port-blob` (violet), in dark and light.
+- Exports: `Port`, `portColor`, `portKind`, `PORT_ROW`, `PORT_PAD`.
+- `fitOptions` (`padding`, `minZoom`, `maxZoom`): how the view fits the graph.
+
+### Fixed
+- The view fits the graph once automatic layout has placed and measured the nodes. React Flow's own fit ran before layout, so small graphs could open zoomed far out. Read-only canvases fit again when the graph's shape changes; edit mode fits only the first time.
+
+### Changed
+- On a node with ports, a plain line's handles move to the top and bottom edges, clear of the port dots.
+
 ## [0.1.0] - 2026-12-16
 
 First release, for catena-app's read-only run monitor.
