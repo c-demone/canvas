@@ -17,6 +17,7 @@ The editing API is stable from this release.
 - catena theme: `--cv-port-table` (cyan) and `--cv-port-files` / `--cv-port-blob` (violet), in dark and light.
 - Exports: `Port`, `portColor`, `portKind`, `PORT_ROW`, `PORT_PAD`.
 - `fitOptions` (`padding`, `minZoom`, `maxZoom`): how the view fits the graph.
+- Lines go round boxes: a left-to-right line that would cross a box runs along a lane above or below everything in its way (the shorter detour) with rounded corners, and its label sits on the lane. It follows boxes as they're dragged. Graphs of over 300 nodes keep plain curves.
 
 ### Fixed
 - The view fits the graph once automatic layout has placed and measured the nodes. React Flow's own fit ran before layout, so small graphs could open zoomed far out. Read-only canvases fit again when the graph's shape changes; edit mode fits only the first time.

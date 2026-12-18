@@ -101,6 +101,8 @@ interface CanvasEdge {
 
 A node with `ports` grows a row per input/output pair under its head. Inputs sit on the left edge as hollow dots, outputs on the right as filled dots, each labelled. An edge with `sourcePort` and `targetPort` runs from dot to dot, thicker (`--cv-port-edge-width`) and in the port's colour. Edges without ports still float between the boxes, and with ports on the sides, they start from the bottom edge instead. The catena theme colours `table` cyan and `files`/`blob` violet; any other kind takes `--cv-port`. Lines into a collapsed group merge as usual and lose their ports.
 
+A left-to-right line that would cross another box goes round it instead: out of its start, along a lane above or below the boxes in its way, and into its end, with rounded corners (up to 300 nodes; bigger graphs keep plain curves).
+
 A kind can replace a node's body with its own component (`component`), which receives `{ node, status, selected, mode }`. With `frame: "full"` it can also replace the frame.
 
 ### Status
